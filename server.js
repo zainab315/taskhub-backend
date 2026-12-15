@@ -32,8 +32,20 @@ const pool = new Pool({
   database: process.env.DB_NAME || 'taskhub'
 });
 
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', hostname: os.hostname() });
+app.get('/api/health', async (req, res) => {
+  try {
+    await pool.query('SELECT 1');
+    res.json({
+      status: 'ok',
+      database: 'connected',
+      hostname: os.hostname()
+    });
+  } catch (error) {
+    res.status(503).json({
+      status: 'unavailable',
+      database: 'disconnected'
+    });
+  }
 });
 
 app.get('/api/tasks', async (req, res) => {
