@@ -68,6 +68,32 @@ describe('TaskHub API Tests', () => {
     expect(response.body.completed).toBe(true);
   });
 
+  // Test 7: Delete an existing task
+  test('DELETE /api/tasks/:id should delete a task', async () => {
+    const created = await request(app)
+      .post('/api/tasks')
+      .send({ title: 'Task for delete test' });
+
+    expect(created.status).toBe(201);
+
+    const response = await request(app)
+      .delete(`/api/tasks/${created.body.id}`);
+
+    expect(response.status).toBe(200);
+
+    const tasks = await request(app).get('/api/tasks');
+
+    expect(tasks.body.some(task => task.id === created.body.id)).toBe(false);
+  });
+
+  // Test 8: Return 404 when deleting a missing task
+  test('DELETE /api/tasks/:id should return 404 for a missing task', async () => {
+    const response = await request(app)
+      .delete('/api/tasks/999999999');
+
+    expect(response.status).toBe(404);
+  });
+
 });
 
 afterAll(async () => {
