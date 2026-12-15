@@ -77,6 +77,13 @@ app.post('/api/tasks', async (req, res) => {
 app.patch('/api/tasks/:id', async (req, res) => {
   try {
     const { completed } = req.body;
+
+    if (typeof completed !== 'boolean') {
+      return res.status(400).json({
+        error: 'Completed must be a boolean value'
+      });
+    }
+
     const result = await pool.query(
       'UPDATE tasks SET completed = $1 WHERE id = $2 RETURNING *',
       [Boolean(completed), req.params.id]
