@@ -1,4 +1,4 @@
-
+﻿
 const express = require('express');
 const { Pool } = require('pg');
 const cors = require('cors');
@@ -78,17 +78,45 @@ app.post('/api/tasks', async (req, res) => {
 
 app.patch('/api/tasks/:id', async (req, res) => {
   try {
-    const { completed } = req.body;
+    const { title, completed } = req.body;
 
-    if (typeof completed !== 'boolean') {
+    if (title === undefined && completed === undefined) {
+      return res.status(400).json({
+        error: 'Provide a title or completed value to update'
+      });
+    }
+
+    if (title !== undefined &&
+        (typeof title !== 'string' || !title.trim())) {
+      return res.status(400).json({
+        error: 'Task title is required'
+      });
+    }
+
+    if (completed !== undefined && typeof completed !== 'boolean') {
       return res.status(400).json({
         error: 'Completed must be a boolean value'
       });
     }
 
+    const updates = [];
+    const values = [];
+
+    if (title !== undefined) {
+      values.push(title.trim());
+      updates.push(`title = $${values.length}`);
+    }
+
+    if (completed !== undefined) {
+      values.push(completed);
+      updates.push(`completed = $${values.length}`);
+    }
+
+    values.push(req.params.id);
+
     const result = await pool.query(
-      'UPDATE tasks SET completed = $1 WHERE id = $2 RETURNING *',
-      [completed, req.params.id]
+      `UPDATE tasks SET ${updates.join(', ')} WHERE id = $${values.length} RETURNING *`,
+      values
     );
 
     if (!result.rowCount) {
@@ -99,9 +127,7 @@ app.patch('/api/tasks/:id', async (req, res) => {
   } catch (error) {
     res.status(500).json({ error: 'Failed to update task' });
   }
-});
-
-app.delete('/api/tasks/:id', async (req, res) => {
+});app.delete('/api/tasks/:id', async (req, res) => {
   try {
     const result = await pool.query(
       'DELETE FROM tasks WHERE id = $1 RETURNING *',
@@ -119,3 +145,5 @@ app.delete('/api/tasks/:id', async (req, res) => {
 });
 
 module.exports = { app, pool };
+
+

@@ -1,4 +1,4 @@
-
+﻿
 const request = require('supertest');
 const { app, pool } = require('./app');
 
@@ -94,8 +94,48 @@ describe('TaskHub API Tests', () => {
     expect(response.status).toBe(404);
   });
 
-});
 
+  // Test 9: Update task title
+  test('PATCH /api/tasks/:id should update task title', async () => {
+    const created = await request(app)
+      .post('/api/tasks')
+      .send({ title: 'Old Task Title' });
+
+    const response = await request(app)
+      .patch(`/api/tasks/${created.body.id}`)
+      .send({ title: 'Updated Task Title' });
+
+    expect(response.status).toBe(200);
+    expect(response.body.title).toBe('Updated Task Title');
+  });
+
+  // Test 10: Reject empty updated title
+  test('PATCH /api/tasks/:id should reject an empty title', async () => {
+    const created = await request(app)
+      .post('/api/tasks')
+      .send({ title: 'Original Task' });
+
+    const response = await request(app)
+      .patch(`/api/tasks/${created.body.id}`)
+      .send({ title: '   ' });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toBe('Task title is required');
+  });
+
+  // Test 11: Reject an empty update request
+  test('PATCH /api/tasks/:id should reject an empty update', async () => {
+    const response = await request(app)
+      .patch('/api/tasks/1')
+      .send({});
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toBe(
+      'Provide a title or completed value to update'
+    );
+  });
+});
 afterAll(async () => {
   await pool.end();
 });
+
